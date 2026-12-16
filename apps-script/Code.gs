@@ -18,7 +18,7 @@ var CONFIG = {
   GALLERY: true
 };
 
-var UPLOAD_URL_PREFIX = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=';
+var UPLOAD_URL_PREFIX = 'https://www.googleapis.com/upload/drive/v3/files?';
 
 /** Strona dla gości (gdy strona jest serwowana bezpośrednio z Apps Script). */
 function doGet(e) {
@@ -78,18 +78,20 @@ function initUpload_(req) {
     muteHttpExceptions: true
   });
   if (res.getResponseCode() !== 200) throw new Error('Dysk Google odrzucił plik (' + res.getResponseCode() + ').');
-  var location = res.getAllHeaders()['Location'] || res.getAllHeaders()['location'];
-  var id = String(location).split('upload_id=')[1];
-  return { ok: true, uploadId: id };
+  var headers = res.getAllHeaders(), location = '';
+  for (var h in headers) if (String(h).toLowerCase() === 'location') location = String(headers[h]);
+  if (location.indexOf(UPLOAD_URL_PREFIX) !== 0) throw new Error('Dysk Google nie zwrócił adresu przesyłania.');
+  // Zwracamy cały adres sesji przesyłania (jest jednorazowy i ważny ok. tydzień).
+  return { ok: true, uploadId: location };
 }
 
 function uploadChunk_(req) {
-  var id = String(req.uploadId || '');
-  if (!/^[A-Za-z0-9_\-]+$/.test(id)) throw new Error('Błędny identyfikator przesyłania.');
+  var url = String(req.uploadId || '');
+  if (url.indexOf(UPLOAD_URL_PREFIX) !== 0) throw new Error('Błędny identyfikator przesyłania.');
   var start = Number(req.start), total = Number(req.total);
   var bytes = Utilities.base64Decode(req.data);
   var end = start + bytes.length - 1;
-  var res = UrlFetchApp.fetch(UPLOAD_URL_PREFIX + id, {
+  var res = UrlFetchApp.fetch(url, {
     method: 'put',
     contentType: 'application/octet-stream',
     headers: {
