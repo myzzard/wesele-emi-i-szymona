@@ -265,7 +265,7 @@
   }
 
   // --- kolejka ---
-  var items = [], active = 0, lastPermanent = '';
+  var items = [], active = 0, lastPermanent = '', lastError = '';
   function totals() {
     var all = 0, sent = 0, done = 0, err = 0, pending = 0;
     items.forEach(function(it){
@@ -284,7 +284,7 @@
     $('retryBtn').style.display = (!t.pending && t.err) ? 'flex' : 'none';
     var m = $('msg');
     if (!t.pending && items.length) {
-      if (t.err) { m.className = 'msg err'; m.textContent = lastPermanent || 'Części plików nie udało się wysłać. Sprawdź połączenie i spróbuj ponownie.'; }
+      if (t.err) { m.className = 'msg err'; m.textContent = lastPermanent || ('Części plików nie udało się wysłać. Sprawdź połączenie i spróbuj ponownie.' + (lastError ? ' (Szczegóły: ' + lastError + ')' : '')); }
       else { m.className = 'msg ok'; m.textContent = 'Dziękujemy! Wszystkie pliki dotarły do Młodej Pary ♥ Możesz dodać kolejne.'; }
     } else { m.className = 'msg'; }
   }
@@ -313,7 +313,7 @@
       if (!next) break;
       active++; next.state = 'sending';
       upload(next).then(function(it){ it.state = 'done'; it.li.className = 'done'; it.li.querySelector('.badge').textContent = '✓'; },
-        function(err){ this.state = 'err'; this.sent = 0; this.li.className = 'err'; this.li.querySelector('.badge').textContent = '!'; this.li.title = err.message; if (isPermanent(err)) lastPermanent = err.message; console.warn(err); }.bind(next))
+        function(err){ this.state = 'err'; this.sent = 0; this.li.className = 'err'; this.li.querySelector('.badge').textContent = '!'; this.li.title = err.message; if (isPermanent(err)) lastPermanent = err.message; lastError = err.message; console.warn(err); }.bind(next))
         .then(function(){ active--; render(); pump(); if (!totals().pending) loadGallery(true); });
     }
     render();
