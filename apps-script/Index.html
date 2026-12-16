@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zdjęcia z wesela Emi i Szymona</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<script>
+  /* ====== USTAWIENIA STRONY ====== */
+  var SITE = {
+    // Adres aplikacji Apps Script (…/exec). Zostaw puste, jeśli strona działa
+    // bezpośrednio z Apps Script. Uzupełnij, jeśli hostujesz ten plik osobno (np. GitHub Pages).
+    scriptUrl: '',
+    couple: 'Emi & Szymon',
+    date: '',            // np. '20 czerwca 2027' – pokaże się pod imionami
+    albumUrl: ''         // opcjonalnie: link do wspólnego albumu do oglądania
+  };
+</script>
+<style>
+  :root{
+    --bg:#faf7f2; --card:#ffffff; --ink:#3b3631; --muted:#8a8178;
+    --accent:#a3895b; --accent-dark:#86703f; --sage:#7d8f7a; --line:#e9e2d6;
+    --ok:#5f8a5f; --err:#b0533c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.55 Lato,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:28px 20px calc(40px + env(safe-area-inset-bottom))}
+  header{text-align:center;padding:24px 0 8px}
+  .ornament{color:var(--accent);letter-spacing:.4em;font-size:13px;text-transform:uppercase}
+  h1{
+    font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;
+    font-size:clamp(44px,12vw,64px);line-height:1.05;margin:10px 0 6px;color:var(--ink)
+  }
+  h1 .amp{font-style:italic;color:var(--accent)}
+  .date{color:var(--muted);font-size:15px;letter-spacing:.08em}
+  .divider{display:flex;align-items:center;gap:12px;color:var(--accent);margin:18px auto 6px;max-width:220px}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .lead{text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;line-height:1.35;margin:6px 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 6px 24px rgba(80,60,30,.06);margin-bottom:16px}
+  label.f{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+  .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  input[type=text],textarea{
+    width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;
+    font:inherit;color:inherit;background:#fffdfa;outline:none;transition:border-color .2s
+  }
+  input[type=text]:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:96px;resize:vertical}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    border:0;border-radius:14px;padding:17px 18px;font:700 17px Lato,sans-serif;
+    background:var(--accent);color:#fff;cursor:pointer;transition:background .2s,transform .05s
+  }
+  .btn:hover{background:var(--accent-dark)} .btn:active{transform:scale(.99)}
+  .btn.secondary{background:transparent;color:var(--accent-dark);border:1.5px solid var(--accent);padding:13px}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .btn svg{width:22px;height:22px}
+  #picker{display:none}
+  .drop{margin-top:14px}
+  .drop.drag .btn{background:var(--accent-dark)}
+  .summary{display:none;margin:16px 0 4px}
+  .bar{height:8px;background:#f1ebe0;border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sage),var(--accent));transition:width .3s}
+  .summary p{margin:8px 0 0;font-size:14px;color:var(--muted);text-align:center}
+  ul.files{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+  ul.files li{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#f1ebe0;border:1px solid var(--line)}
+  ul.files img,ul.files video{width:100%;height:100%;object-fit:cover;display:block}
+  ul.files .ph{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:var(--muted);padding:6px;text-align:center;word-break:break-all}
+  ul.files .st{position:absolute;inset:auto 0 0 0;height:5px;background:rgba(255,255,255,.6)}
+  ul.files .st>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+  ul.files li.done .st>i{background:var(--ok)}
+  ul.files li.err{outline:2px solid var(--err)}
+  ul.files .badge{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:14px;color:#fff}
+  ul.files li.done .badge{display:flex;background:var(--ok)}
+  ul.files li.err .badge{display:flex;background:var(--err)}
+  .msg{display:none;border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .msg.ok{display:block;background:#eef4ec;color:#3f6a3f}
+  .msg.err{display:block;background:#f8ece8;color:var(--err)}
+  .tips{font-size:14px;color:var(--muted);margin:0;padding-left:18px}
+  .tips li{margin:4px 0}
+  .tips b{color:var(--ink)}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+  footer a{color:var(--accent-dark)}
+  .heart{color:var(--accent)}
+  .closed .uploader{display:none}
+  #closedMsg{display:none}
+  .closed #closedMsg{display:block}
+
+  /* galeria */
+  #gallery{display:none}
+  #gallery h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:30px;text-align:center;margin:26px 0 4px}
+  #gallery .sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:14px;overflow:hidden}
+  @media(min-width:520px){.grid{gap:6px}}
+  .grid button{position:relative;aspect-ratio:1;border:0;padding:0;background:#efe8dc;cursor:pointer;overflow:hidden}
+  .grid img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
+  .grid img.ld{opacity:1}
+  .grid .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .grid .play::after{content:"";width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/18px no-repeat}
+  #more{margin-top:12px}
+  .lb{position:fixed;inset:0;background:rgba(20,17,14,.96);z-index:50;display:none;flex-direction:column}
+  .lb.on{display:flex}
+  .lb .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;touch-action:pan-y}
+  .lb img,.lb iframe{max-width:100%;max-height:100%;object-fit:contain;border:0}
+  .lb iframe{width:100%;height:100%;max-width:900px}
+  .lb .bar2{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#eee;padding:12px 14px calc(12px + env(safe-area-inset-bottom));font-size:14px}
+  .lb .bar2 a{color:#e8d7b4;text-decoration:none}
+  .lb .x,.lb .nav{position:absolute;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:22px;cursor:pointer;z-index:2}
+  .lb .x{top:calc(10px + env(safe-area-inset-top));right:10px}
+  .lb .nav{top:50%;transform:translateY(-50%)}
+  .lb .prev{left:8px} .lb .next{right:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div class="ornament">Nasze wesele</div>
+    <h1 id="couple">Emi <span class="amp">&amp;</span> Szymon</h1>
+    <div class="date" id="date"></div>
+    <div class="divider">❦</div>
+  </header>
+
+  <p class="lead">Byliście z nami w tym wyjątkowym dniu.<br>Podzielcie się kadrami, które złapaliście!</p>
+
+  <div class="card" id="closedMsg">
+    <p style="margin:0;text-align:center">Przyjmowanie zdjęć jest już zamknięte. Dziękujemy za wszystkie wspomnienia! <span class="heart">♥</span></p>
+  </div>
+
+  <div class="uploader">
+    <div class="card">
+      <label class="f" for="guest">Jak się nazywasz? <span style="font-weight:400;color:var(--muted)">(opcjonalnie)</span></label>
+      <input type="text" id="guest" maxlength="60" placeholder="np. Ciocia Basia" autocomplete="name">
+      <div class="hint">Dzięki temu będziemy wiedzieć, komu dziękować za piękne ujęcia.</div>
+
+      <div class="drop" id="drop">
+        <button class="btn" id="pickBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+          Wybierz zdjęcia i filmy
+        </button>
+        <input type="file" id="picker" accept="image/*,video/*,.heic,.heif" multiple>
+      </div>
+
+      <div class="summary" id="summary">
+        <div class="bar"><i id="barFill"></i></div>
+        <p id="summaryText"></p>
+      </div>
+      <ul class="files" id="files"></ul>
+      <div class="msg" id="msg"></div>
+      <button class="btn secondary" id="retryBtn" type="button" style="display:none;margin-top:12px">Spróbuj ponownie wysłać nieudane</button>
+    </div>
+
+    <div class="card">
+      <label class="f" for="note">Życzenia dla Młodej Pary <span style="font-weight:400;color:var(--muted)">(opcjonalnie)</span></label>
+      <textarea id="note" maxlength="5000" placeholder="Kilka słów od serca…"></textarea>
+      <button class="btn secondary" id="noteBtn" type="button" style="margin-top:12px">Wyślij życzenia</button>
+      <div class="msg" id="noteMsg"></div>
+    </div>
+
+    <div class="card">
+      <ul class="tips">
+        <li>Możesz wybrać <b>wiele plików naraz</b> i wracać tu dowolnie wiele razy.</li>
+        <li>Wysyłamy <b>oryginały w pełnej jakości</b>, także filmy. Lepiej tutaj niż przez WhatsApp czy Messengera, które zmniejszają zdjęcia.</li>
+        <li>Przy dużej liczbie plików najlepiej korzystać z Wi‑Fi i <b>nie zamykać strony</b>, dopóki wszystko się nie wyśle.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section id="gallery">
+    <h2>Galeria gości</h2>
+    <p class="sub" id="gSub"></p>
+    <div class="grid" id="grid"></div>
+    <button class="btn secondary" id="more" type="button" style="display:none">Pokaż więcej</button>
+  </section>
+
+  <footer>
+    <div id="albumLink"></div>
+    Z wdzięcznością, <span id="coupleFoot">Emi i Szymon</span> <span class="heart">♥</span>
+  </footer>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true">
+  <button class="x" id="lbX" aria-label="Zamknij">✕</button>
+  <button class="nav prev" id="lbPrev" aria-label="Poprzednie">‹</button>
+  <button class="nav next" id="lbNext" aria-label="Następne">›</button>
+  <div class="stage" id="lbStage"></div>
+  <div class="bar2"><span id="lbCap"></span><a id="lbOrig" href="#" target="_blank" rel="noopener">Oryginał ↓</a></div>
+</div>
+
+<script>
+(function(){
+  var CHUNK = 6 * 1024 * 1024;     // wielokrotność 256 KB (wymóg Dysku Google)
+  var PARALLEL = 3;
+  var RETRIES = 4;
+  var $ = function(id){ return document.getElementById(id); };
+
+  // --- teksty z ustawień ---
+  if (SITE.couple) {
+    var parts = SITE.couple.split('&');
+    $('couple').innerHTML = parts.length === 2
+      ? esc(parts[0].trim()) + ' <span class="amp">&amp;</span> ' + esc(parts[1].trim())
+      : esc(SITE.couple);
+    $('coupleFoot').textContent = SITE.couple.replace('&', 'i');
+  }
+  if (SITE.date) $('date').textContent = SITE.date;
+  if (SITE.albumUrl) $('albumLink').innerHTML = '<p><a href="' + esc(SITE.albumUrl) + '" target="_blank" rel="noopener">Zobacz wspólny album →</a></p>';
+
+  // --- pamiętanie imienia ---
+  try { $('guest').value = localStorage.getItem('wesele.guest') || ''; } catch (e) {}
+  $('guest').addEventListener('change', function(){ try { localStorage.setItem('wesele.guest', this.value.trim()); } catch (e) {} });
+
+  // --- komunikacja z backendem ---
+  var useGas = typeof google !== 'undefined' && google.script && google.script.run;
+  if (!useGas && !SITE.scriptUrl) {
+    $('pickBtn').disabled = true; $('noteBtn').disabled = true;
+    $('msg').className = 'msg err';
+    $('msg').textContent = 'Strona nie jest jeszcze podłączona do Dysku Google. Zajrzyj tu wkrótce!';
+  }
+  function call(req) {
+    if (useGas) {
+      return new Promise(function(resolve, reject){
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(function(err){
+          reject(new Error(err && err.message || String(err)));
+        }).api(req);
+      });
+    }
+    return fetch(SITE.scriptUrl, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(req)
+    }).then(function(r){ return r.json(); }).then(function(res){
+      if (!res || !res.ok) throw new Error(res && res.error || 'Błąd serwera');
+      return res;
+    });
+  }
+  function isPermanent(err){ return /tylko zdjęcia|za duży|zamknięte/i.test(err.message); }
+  function withRetry(fn) {
+    var attempt = 0;
+    return new Promise(function(resolve, reject){
+      (function go(){
+        fn().then(resolve, function(err){
+          if (isPermanent(err) || ++attempt > RETRIES) return reject(err);
+          setTimeout(go, 1500 * Math.pow(2, attempt - 1));
+        });
+      })();
+    });
+  }
+  function toBase64(blob) {
+    return new Promise(function(resolve, reject){
+      var r = new FileReader();
+      r.onload = function(){ var s = r.result; resolve(s.slice(s.indexOf(',') + 1)); };
+      r.onerror = function(){ reject(r.error || new Error('Nie udało się odczytać pliku')); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function guessMime(f) {
+    if (f.type) return f.type;
+    var ext = (f.name.split('.').pop() || '').toLowerCase();
+    return ({heic:'image/heic',heif:'image/heif',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',mov:'video/quicktime',mp4:'video/mp4',m4v:'video/x-m4v',webp:'image/webp',dng:'image/x-adobe-dng'})[ext] || 'application/octet-stream';
+  }
+
+  // --- kolejka ---
+  var items = [], active = 0, lastPermanent = '';
+  function totals() {
+    var all = 0, sent = 0, done = 0, err = 0, pending = 0;
+    items.forEach(function(it){
+      all += it.file.size; sent += it.sent;
+      if (it.state === 'done') done++; else if (it.state === 'err') err++; else pending++;
+    });
+    return { all: all, sent: sent, done: done, err: err, pending: pending };
+  }
+  function render() {
+    var t = totals();
+    $('summary').style.display = items.length ? 'block' : 'none';
+    $('barFill').style.width = (t.all ? Math.round(100 * t.sent / t.all) : 0) + '%';
+    $('summaryText').textContent = t.pending
+      ? 'Wysyłanie… ' + t.done + ' z ' + items.length + ' (' + mb(t.sent) + ' / ' + mb(t.all) + ')'
+      : 'Wysłano ' + t.done + ' z ' + items.length + (t.err ? ', nieudane: ' + t.err : '');
+    $('retryBtn').style.display = (!t.pending && t.err) ? 'flex' : 'none';
+    var m = $('msg');
+    if (!t.pending && items.length) {
+      if (t.err) { m.className = 'msg err'; m.textContent = lastPermanent || 'Części plików nie udało się wysłać. Sprawdź połączenie i spróbuj ponownie.'; }
+      else { m.className = 'msg ok'; m.textContent = 'Dziękujemy! Wszystkie pliki dotarły do Młodej Pary ♥ Możesz dodać kolejne.'; }
+    } else { m.className = 'msg'; }
+  }
+  function mb(b){ return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB'; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+  function addFiles(list) {
+    $('msg').className = 'msg';
+    Array.prototype.forEach.call(list, function(file){
+      var li = document.createElement('li');
+      var mime = guessMime(file);
+      var url = (/^image\/(jpeg|png|gif|webp)/.test(mime) || /^video\//.test(mime)) ? URL.createObjectURL(file) : null;
+      if (url && /^image/.test(mime)) li.innerHTML = '<img alt="" src="' + url + '">';
+      else if (url) li.innerHTML = '<video muted playsinline preload="metadata" src="' + url + '#t=0.1"></video>';
+      else li.innerHTML = '<div class="ph">' + esc(file.name) + '</div>';
+      li.innerHTML += '<div class="st"><i></i></div><div class="badge"></div>';
+      $('files').appendChild(li);
+      items.push({ file: file, mime: mime, li: li, sent: 0, state: 'queued' });
+    });
+    render(); pump();
+  }
+
+  function pump() {
+    while (active < PARALLEL) {
+      var next = items.find(function(it){ return it.state === 'queued'; });
+      if (!next) break;
+      active++; next.state = 'sending';
+      upload(next).then(function(it){ it.state = 'done'; it.li.className = 'done'; it.li.querySelector('.badge').textContent = '✓'; },
+        function(err){ this.state = 'err'; this.sent = 0; this.li.className = 'err'; this.li.querySelector('.badge').textContent = '!'; this.li.title = err.message; if (isPermanent(err)) lastPermanent = err.message; console.warn(err); }.bind(next))
+        .then(function(){ active--; render(); pump(); if (!totals().pending) loadGallery(true); });
+    }
+    render();
+  }
+
+  function upload(it) {
+    var f = it.file, guest = $('guest').value.trim();
+    it.sent = 0;
+    return withRetry(function(){
+      return call({ action: 'init', filename: f.name, mimeType: it.mime, size: f.size, guest: guest });
+    }).then(function(res){
+      var id = res.uploadId, start = 0;
+      function nextChunk() {
+        if (start >= f.size) return Promise.resolve(it);
+        var end = Math.min(start + CHUNK, f.size);
+        return withRetry(function(){
+          return toBase64(f.slice(start, end)).then(function(data){
+            return call({ action: 'chunk', uploadId: id, start: start, total: f.size, data: data, guest: guest });
+          });
+        }).then(function(){
+          start = end; it.sent = end;
+          it.li.querySelector('.st>i').style.width = Math.round(100 * end / f.size) + '%';
+          render();
+          return nextChunk();
+        });
+      }
+      return nextChunk();
+    });
+  }
+
+
+  // --- galeria ---
+  var gItems = [], gTotal = 0, gIdx = 0, PAGE = 48, gBusy = false;
+  function thumb(id, w){ return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w; }
+  function loadGallery(reset) {
+    if ((!useGas && !SITE.scriptUrl) || (gBusy && !reset)) return;
+    gBusy = true;
+    var offset = reset ? 0 : gItems.length;
+    call({ action: 'list', offset: offset, limit: PAGE }).then(function(res){
+      if (!res.enabled) return;
+      $('gallery').style.display = 'block';
+      if (reset) { gItems = []; $('grid').innerHTML = ''; }
+      gTotal = res.total;
+      res.items.forEach(addThumb);
+      $('gSub').textContent = gTotal ? (gTotal + ' ' + plural(gTotal) + ' od gości. Dotknij, żeby powiększyć.') : 'Bądź pierwszą osobą, która doda zdjęcie!';
+      $('more').style.display = gItems.length < gTotal ? 'flex' : 'none';
+    }, function(err){ console.warn('Galeria:', err); }).then(function(){ gBusy = false; });
+  }
+  function plural(n){ var d = n % 10, t = n % 100; return n === 1 ? 'plik' : (d >= 2 && d <= 4 && (t < 12 || t > 14)) ? 'pliki' : 'plików'; }
+  function addThumb(it) {
+    var i = gItems.push(it) - 1;
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', 'Powiększ');
+    var img = new Image(); img.loading = 'lazy'; img.alt = '';
+    var tries = 0;
+    img.onload = function(){ img.className = 'ld'; };
+    img.onerror = function(){
+      // świeżo wgrany plik może nie mieć jeszcze miniatury; usunięty – znika z galerii
+      if (++tries <= 2) setTimeout(function(){ img.src = thumb(it.id, 400) + '&r=' + tries; }, 4000 * tries);
+      else b.style.display = 'none';
+    };
+    img.src = thumb(it.id, 400);
+    b.appendChild(img);
+    if (it.v) { var pl = document.createElement('span'); pl.className = 'play'; b.appendChild(pl); }
+    b.addEventListener('click', function(){ openLb(i); });
+    $('grid').appendChild(b);
+  }
+  function openLb(i) {
+    gIdx = (i + gItems.length) % gItems.length;
+    var it = gItems[gIdx], st = $('lbStage');
+    st.innerHTML = it.v
+      ? '<iframe src="https://drive.google.com/file/d/' + encodeURIComponent(it.id) + '/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>'
+      : '<img alt="" src="' + thumb(it.id, 2000) + '">';
+    $('lbCap').textContent = it.g ? 'fot. ' + it.g : '';
+    $('lbOrig').href = 'https://drive.google.com/file/d/' + encodeURIComponent(it.id) + '/view';
+    $('lb').classList.add('on'); document.body.style.overflow = 'hidden';
+    if (gIdx >= gItems.length - 3 && gItems.length < gTotal) loadGallery(false);
+  }
+  function closeLb(){ $('lb').classList.remove('on'); $('lbStage').innerHTML = ''; document.body.style.overflow = ''; }
+  $('lbX').addEventListener('click', closeLb);
+  $('lbPrev').addEventListener('click', function(){ openLb(gIdx - 1); });
+  $('lbNext').addEventListener('click', function(){ openLb(gIdx + 1); });
+  $('lbStage').addEventListener('click', function(e){ if (e.target === this) closeLb(); });
+  document.addEventListener('keydown', function(e){
+    if (!$('lb').classList.contains('on')) return;
+    if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') openLb(gIdx - 1); else if (e.key === 'ArrowRight') openLb(gIdx + 1);
+  });
+  var tx = null;
+  $('lbStage').addEventListener('touchstart', function(e){ tx = e.touches[0].clientX; }, { passive: true });
+  $('lbStage').addEventListener('touchend', function(e){
+    if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 50) openLb(gIdx + (dx < 0 ? 1 : -1));
+  });
+  $('more').addEventListener('click', function(){ loadGallery(false); });
+  loadGallery(true);
+
+  // --- zdarzenia ---
+  $('pickBtn').addEventListener('click', function(){ $('picker').click(); });
+  $('picker').addEventListener('change', function(){ if (this.files.length) addFiles(this.files); this.value = ''; });
+  $('retryBtn').addEventListener('click', function(){
+    items.forEach(function(it){ if (it.state === 'err') { it.state = 'queued'; it.li.className = ''; it.li.querySelector('.st>i').style.width = '0'; } });
+    pump();
+  });
+  var drop = $('drop');
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('drag'); }); });
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('drag'); }); });
+  drop.addEventListener('drop', function(e){ if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  window.addEventListener('beforeunload', function(e){ if (totals().pending) { e.preventDefault(); e.returnValue = ''; } });
+
+  $('noteBtn').addEventListener('click', function(){
+    var text = $('note').value.trim(), btn = this, m = $('noteMsg');
+    if (!text) { $('note').focus(); return; }
+    btn.disabled = true; btn.textContent = 'Wysyłanie…';
+    withRetry(function(){ return call({ action: 'note', text: text, guest: $('guest').value.trim() }); })
+      .then(function(){ m.className = 'msg ok'; m.textContent = 'Dziękujemy za piękne słowa!'; $('note').value = ''; },
+            function(err){ m.className = 'msg err'; m.textContent = 'Nie udało się wysłać: ' + err.message; })
+      .then(function(){ btn.disabled = false; btn.textContent = 'Wyślij życzenia'; });
+  });
+})();
+</script>
+</body>
+</html>
