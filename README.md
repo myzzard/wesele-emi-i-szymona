@@ -2,6 +2,10 @@
 
 Goście skanują kod QR, wybierają zdjęcia i filmy w telefonie, a te trafiają **w oryginalnej jakości** do folderu na Dysku Google Młodej Pary (osobny podfolder dla każdego gościa). Bez aplikacji, bez logowania, bez opłat za usługę.
 
+## Adres dla gości
+**https://myzzard.github.io/wesele-emi-i-szymona/** (strona `index.html` z tego repozytorium, przez GitHub Pages).
+Strona łączy się z Apps Script przez adres `/exec` wpisany w `scriptUrl` w `index.html`. Pliki do wklejenia w Apps Script są w folderze `apps-script/`.
+
 ## Pliki
 | Plik | Do czego służy |
 |---|---|
