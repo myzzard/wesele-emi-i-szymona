@@ -1,5 +1,5 @@
 /**
- * Wesele Emi i Szymona – zbieranie zdjęć od gości.
+ * Wesele Emilki i Szymona – zbieranie zdjęć od gości.
  * Backend Google Apps Script: zapisuje pliki gości do folderu na Dysku Google.
  *
  * KONFIGURACJA: wklej poniżej ID folderu z Dysku Google
@@ -26,7 +26,7 @@ function doGet(e) {
     return json_({ ok: true, open: CONFIG.UPLOADS_OPEN });
   }
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Zdjęcia z wesela Emi i Szymona')
+    .setTitle('Zdjęcia z wesela Emilki i Szymona')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

@@ -1,4 +1,4 @@
-# Strona do zdjęć z wesela Emi i Szymona – instrukcja
+# Strona do zdjęć z wesela Emilki i Szymona – instrukcja
 
 Goście skanują kod QR, wybierają zdjęcia i filmy w telefonie, a te trafiają **w oryginalnej jakości** do folderu na Dysku Google Młodej Pary (osobny podfolder dla każdego gościa). Bez aplikacji, bez logowania, bez opłat za usługę.
 
@@ -15,7 +15,7 @@ Strona łączy się z Apps Script przez adres `/exec` wpisany w `scriptUrl` w `i
 | `plakat-qr.html` | Plakat A5 z kodem QR do druku (na stoły, przy barze, przy wejściu). |
 
 ## Uruchomienie (ok. 15 minut)
-Najlepiej na koncie Google Emi lub Szymona, bo to tam będą lądować zdjęcia.
+Najlepiej na koncie Google Emilki lub Szymona, bo to tam będą lądować zdjęcia.
 
 1. **Folder:** na [drive.google.com](https://drive.google.com) utwórz folder, np. „Zdjęcia od gości”. Otwórz go i skopiuj z paska adresu jego ID (część po `/folders/`).
 2. **Projekt:** wejdź na [script.google.com](https://script.google.com) → *Nowy projekt*. Nazwij go np. „Wesele – zdjęcia”.
