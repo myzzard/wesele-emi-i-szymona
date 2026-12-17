@@ -36,7 +36,7 @@ Najlepiej na koncie Google Emilki lub Szymona, bo to tam będą lądować zdjęc
 
 ## Galeria dla gości
 Pod formularzem goście widzą wspólną galerię: najnowsze zdjęcia i filmy, powiększanie, przewijanie palcem i podpis „fot. imię”.
-- **Ukrycie zdjęcia:** usuń plik z folderu na Dysku. Zniknie z galerii (w ciągu minuty).
+- **Ukrycie zdjęcia:** usuń plik z folderu na Dysku (wystarczy przenieść do kosza). Zniknie z galerii w ciągu około minuty, po odświeżeniu strony.
 - **Wyłączenie galerii:** w `Code.gs` ustaw `GALLERY: false`, a w Dysku zmień udostępnianie folderu z powrotem na „Ograniczone”. Potem nowe wdrożenie.
 - Nie usuwajcie pliku `_galeria (nie usuwac).json` z folderu, bo to spis zdjęć dla galerii.
 - Uwaga na prywatność: kto zna adres strony, widzi zdjęcia z galerii. Same życzenia nie są w niej pokazywane.
