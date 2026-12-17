@@ -18,12 +18,13 @@ var CONFIG = {
   GALLERY: true
 };
 
+var CODE_VERSION = 3; // numer wersji tego pliku (do sprawdzania, czy wdrożenie jest aktualne)
 var UPLOAD_URL_PREFIX = 'https://www.googleapis.com/upload/drive/v3/files?';
 
 /** Strona dla gości (gdy strona jest serwowana bezpośrednio z Apps Script). */
 function doGet(e) {
   if (e && e.parameter && e.parameter.status) {
-    return json_({ ok: true, open: CONFIG.UPLOADS_OPEN });
+    return json_({ ok: true, open: CONFIG.UPLOADS_OPEN, version: CODE_VERSION });
   }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Zdjęcia z wesela Emilki i Szymona')
@@ -165,8 +166,8 @@ function addToGallery_(entry) {
 /** Zwraca najnowsze pliki (od końca), stronicowane. */
 function listGallery_(req) {
   if (!CONFIG.GALLERY) return { ok: true, enabled: false, items: [], total: 0 };
-  var trashed = trashedIds_();
-  var list = readGallery_().filter(function (it) { return !trashed[it.id]; });
+  var existing = existingIds_();
+  var list = readGallery_().filter(function (it) { return !existing || existing[it.id]; });
   var offset = Math.max(0, Number(req.offset) || 0);
   var limit = Math.min(100, Math.max(1, Number(req.limit) || 48));
   var items = list.slice().reverse().slice(offset, offset + limit);
@@ -174,27 +175,35 @@ function listGallery_(req) {
 }
 
 /**
- * Pliki przeniesione do kosza na Dysku nadal mają działające miniatury,
- * dlatego galeria pomija wszystko, co jest w koszu (lista odświeżana co minutę).
- * Pliki usunięte na stałe znikają same, bo nie da się już wczytać ich miniatur.
+ * Zwraca ID wszystkich zdjęć i filmów, które NADAL są w folderze wesela
+ * (lub w podfolderach gości) i nie są w koszu. Galeria pokazuje tylko te pliki,
+ * więc plik usunięty, przeniesiony do kosza albo poza folder znika z galerii.
+ * Wynik jest pamiętany przez 60 sekund. Zwraca null, jeśli sprawdzenie się nie uda.
  */
-function trashedIds_() {
+function existingIds_() {
   var cache = CacheService.getScriptCache();
-  var hit = cache.get('trashed');
+  var hit = cache.get('existing');
   if (hit) return JSON.parse(hit);
-  var ids = {}, pageToken = '';
-  do {
-    var url = 'https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=nextPageToken,files(id)' +
-      '&q=' + encodeURIComponent("trashed = true and (mimeType contains 'image/' or mimeType contains 'video/')") +
-      (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
-    var res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) { console.warn('Kosz: ' + res.getContentText()); break; }
-    var data = JSON.parse(res.getContentText());
-    (data.files || []).forEach(function (f) { ids[f.id] = 1; });
-    pageToken = data.nextPageToken || '';
-  } while (pageToken);
+  var folders = [CONFIG.FOLDER_ID];
+  var sub = DriveApp.getFolderById(CONFIG.FOLDER_ID).getFolders();
+  while (sub.hasNext()) { var f = sub.next(); if (!f.isTrashed()) folders.push(f.getId()); }
+  var ids = {};
+  for (var i = 0; i < folders.length; i += 40) {
+    var parents = folders.slice(i, i + 40).map(function (id) { return "'" + id + "' in parents"; }).join(' or ');
+    var q = 'trashed = false and (' + parents + ')';
+    var pageToken = '';
+    do {
+      var url = 'https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=nextPageToken,files(id)' +
+        '&q=' + encodeURIComponent(q) + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+      var res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      if (res.getResponseCode() !== 200) { console.warn('Lista plików: ' + res.getContentText()); return null; }
+      var data = JSON.parse(res.getContentText());
+      (data.files || []).forEach(function (file) { ids[file.id] = 1; });
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
+  }
   var str = JSON.stringify(ids);
-  if (str.length < 95000) cache.put('trashed', str, 60);
+  if (str.length < 95000) cache.put('existing', str, 60);
   return ids;
 }
 
